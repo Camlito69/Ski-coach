@@ -1,0 +1,17 @@
+# Fichiers temporaires et compilation
+build/
+*.o
+*.a
+*.elf
+*.bin
+*.hex
+
+# Fichiers Arduino temporaires
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Fichiers de configuration locaux
+.vscode/
+.idea/
