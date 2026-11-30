@@ -14,3 +14,7 @@ Ce document présente les connexions entre l'ESP32 droit et le MPU6050.
 - Communication I2C avec le MPU6050.
 - Vitesse I2C utilisée : 400 kHz.
 - Adresse I2C du capteur : 0x68.
+
+## Schéma du montage
+
+![Schéma de câblage ESP32 droit](Montage_ESP32_Right.png)
