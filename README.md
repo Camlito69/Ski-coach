@@ -64,6 +64,7 @@ Le dépôt GitHub regroupe les différents éléments du projet :
 - `software/` : programmes et développement logiciel.
 - `tests/` : essais et validation du système.
 - `documentation/` : documentation technique et ressources.
+- `app/` : application web et application téléphone.
 
 ## État d'avancement
 
