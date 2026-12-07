@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ski Coach — Télémétrie BLE Temps Réel</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            alpine: {
+              950: '#060B14',
+              900: '#0B1322',
+              800: '#131F35',
+              700: '#1E2F4D',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #060B14;
+      color: #F1F5F9;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(19, 31, 53, 0.85) 0%, rgba(11, 19, 34, 0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+    .glow-cyan {
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.35);
+    }
+    .glow-orange {
+      box-shadow: 0 0 20px rgba(249, 115, 22, 0.15);
+      border-color: rgba(249, 115, 22, 0.35);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B1322;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E2F4D;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-white">
+
+  <!-- Notification Toast Container (Remplace alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- En-tête principal -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-alpine-950/85 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Logo & Titre -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <!-- Icône SVG Skieur / Montagne -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 18l6-9 4 5 3-4 5 8H3z" />
+            <circle cx="16" cy="5" r="2" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">SKI COACH</h1>
+            <span class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">BLE Telemetry</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Analyse inertielle MPU6050 & GPS temps réel — Double ESP32</p>
+        </div>
+      </div>
+
+      <!-- Actions Globales : Mode Démo & Enregistreur CSV -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Bouton Mode Simulation / Démo -->
+        <button id="btn-demo" onclick="toggleDemoMode()" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          <span id="demo-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="demo-label">Mode Démo</span>
+        </button>
+
+        <!-- Contrôles Enregistrement Session -->
+        <div class="flex items-center bg-alpine-900 border border-slate-800 rounded-xl p-1 gap-1">
+          <button id="btn-rec-toggle" onclick="toggleRecording()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30">
+            <span id="rec-dot" class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span id="rec-label">Enregistrer</span>
+          </button>
+          <span id="rec-counter" class="text-xs font-mono text-slate-400 px-2 hidden md:inline">0 trames</span>
+          <button id="btn-export-csv" onclick="exportCSV()" disabled class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            <span>CSV</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Bandeau d'alerte compatibilité Web Bluetooth -->
+    <div id="ble-compat-banner" class="rounded-2xl p-3.5 sm:p-4 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-amber-500/10 border-amber-500/30 text-amber-200">
+      <div class="flex items-start sm:items-center gap-3">
+        <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+        </svg>
+        <div class="text-xs sm:text-sm">
+          <span id="ble-compat-title" class="font-semibold text-amber-300">Vérification Web Bluetooth :</span>
+          <span id="ble-compat-msg">Utilisez Google Chrome ou Microsoft Edge (PC/Android) via HTTPS ou localhost pour connecter vos ESP32.</span>
+        </div>
+      </div>
+      <button onclick="document.getElementById('ble-compat-banner').classList.add('hidden')" class="text-xs text-amber-300/80 hover:text-amber-200 underline self-end sm:self-center shrink-0">
+        Masquer
+      </button>
+    </div>
+
+    <!-- Section GPS (Alimentée par SKI_LEFT) -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800/80">
+        <div class="flex items-center gap-2.5">
+          <div class="p-2 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z" />
+              <circle cx="12" cy="11" r="2.5" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">Télémétrie GPS — NEO-M8N <span class="text-xs font-normal text-cyan-400">(Source : SKI_LEFT)</span></h2>
+            <p class="text-xs text-slate-400">Positionnement GNSS, vitesse de glisse et dénivelé</p>
+          </div>
+        </div>
+        <div id="gps-fix-badge" class="px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-2 bg-slate-800 text-slate-400 border border-slate-700">
+          <span id="gps-fix-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="gps-fix-text">En attente de signal GPS</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-alpine-950/70 rounded-xl p-3 border border-slate-800/70">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Vitesse</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="gps-speed" class="text-xl sm:text-2xl font-extrabold font-mono text-white">--</span>
+            <span class="text-xs text-slate-400">km/h</span>
+          </div>
+        </div>
+        <div class="bg-alpine-950/70 rounded-xl p-3 border border-slate-800/70">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Altitude</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="gps-alt" class="text-xl sm:text-2xl font-extrabold font-mono text-white">--</span>
+            <span class="text-xs text-slate-400">m</span>
+          </div>
+        </div>
+        <div class="bg-alpine-950/70 rounded-xl p-3 border border-slate-800/70">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Latitude</div>
+          <div id="gps-lat" class="mt-1 text-sm sm:text-base font-bold font-mono text-slate-200 truncate">--.------</div>
+        </div>
+        <div class="bg-alpine-950/70 rounded-xl p-3 border border-slate-800/70">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Longitude</div>
+          <div id="gps-lon" class="mt-1 text-sm sm:text-base font-bold font-mono text-slate-200 truncate">--.------</div>
+        </div>
+        <div class="bg-alpine-950/70 rounded-xl p-3 border border-slate-800/70">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Satellites</div>
+          <div class="mt-1 flex items-baseline gap-1">
+            <span id="gps-sats" class="text-xl sm:text-2xl font-extrabold font-mono text-cyan-400">0</span>
+            <span class="text-xs text-slate-400">sats</span>
+          </div>
+        </div>
+        <div class="bg-alpine-950/70 rounded-xl p-3 border border-slate-800/70">
+          <div class="text-[11px] uppercase tracking-wider text-slate-400">Précision (HDOP)</div>
+          <div id="gps-hdop" class="mt-1 text-xl sm:text-2xl font-extrabold font-mono text-slate-200">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grille des Deux Skis : Gauche (Cyan) & Droit (Orange) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+      <!-- PANNEAU SKI GAUCHE (SKI_LEFT) -->
+      <article id="card-left" class="glass-card rounded-2xl p-4 sm:p-5 transition-all">
+        <!-- Header Carte -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-extrabold text-sm">
+              L
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-white">Ski Gauche <span class="text-cyan-400 font-mono text-sm">(SKI_LEFT)</span></h2>
+              </div>
+              <div class="flex items-center gap-3 text-xs text-slate-400 font-mono mt-0.5">
+                <span>Fréq: <strong id="left-hz" class="text-cyan-400">0.0 Hz</strong></span>
+                <span>•</span>
+                <span>t: <strong id="left-time" class="text-slate-300">0 ms</strong></span>
+                <span>•</span>
+                <span>Temp: <strong id="left-temp" class="text-slate-300">-- °C</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="left-status-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+              Déconnecté
+            </span>
+            <button id="btn-connect-left" onclick="connectBLE('SKI_LEFT')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-cyan-600 hover:bg-cyan-500 text-white transition-all shadow-lg shadow-cyan-600/20">
+              Connecter
+            </button>
+            <button id="btn-disconnect-left" onclick="disconnectBLE('SKI_LEFT')" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-rose-600/80 text-slate-200 hover:text-white border border-slate-700 transition-all">
+              Déconnecter
+            </button>
+          </div>
+        </div>
+
+        <!-- Métriques MPU6050 Ski Gauche -->
+        <div class="space-y-4">
+          <!-- Accéléromètre -->
+          <div class="bg-alpine-950/60 rounded-xl p-3.5 border border-slate-800/80">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Accéléromètre (m/s²)</span>
+              <span class="text-xs font-mono bg-cyan-500/10 text-cyan-300 px-2 py-0.5 rounded-md border border-cyan-500/20">
+                Force G : <strong id="left-gforce">1.00 G</strong>
+              </span>
+            </div>
+            <div class="space-y-2.5 font-mono text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-slate-400">Ax (Latéral)</span><span id="left-ax" class="text-white font-bold">0.000</span></div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="bar-left-ax" class="h-full bg-cyan-400 transition-all duration-75" style="width: 50%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-slate-400">Ay (Longitudinal)</span><span id="left-ay" class="text-white font-bold">0.000</span></div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="bar-left-ay" class="h-full bg-cyan-400 transition-all duration-75" style="width: 50%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-slate-400">Az (Vertical)</span><span id="left-az" class="text-white font-bold">9.810</span></div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="bar-left-az" class="h-full bg-cyan-400 transition-all duration-75" style="width: 75%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gyroscope & Inclinaison (Prise de carre) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2 bg-alpine-950/60 rounded-xl p-3.5 border border-slate-800/80">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Gyroscope</span>
+                <span class="text-[11px] text-slate-400">rad/s (°/s)</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 font-mono text-center">
+                <div class="bg-alpine-900 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Gx (Roulis)</div>
+                  <div id="left-gx" class="text-sm font-bold text-white mt-0.5">0.00</div>
+                  <div id="left-gx-deg" class="text-[10px] text-cyan-400">0 °/s</div>
+                </div>
+                <div class="bg-alpine-900 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Gy (Tangage)</div>
+                  <div id="left-gy" class="text-sm font-bold text-white mt-0.5">0.00</div>
+                  <div id="left-gy-deg" class="text-[10px] text-cyan-400">0 °/s</div>
+                </div>
+                <div class="bg-alpine-900 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Gz (Lacet)</div>
+                  <div id="left-gz" class="text-sm font-bold text-white mt-0.5">0.00</div>
+                  <div id="left-gz-deg" class="text-[10px] text-cyan-400">0 °/s</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Indicateur Visuel Prise de Carre (Roll) -->
+            <div class="bg-alpine-950/60 rounded-xl p-3.5 border border-slate-800/80 flex flex-col items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Prise de carre</span>
+              <div class="relative w-20 h-12 flex items-center justify-center my-1">
+                <div class="w-full h-0.5 bg-slate-700 absolute"></div>
+                <div id="left-ski-horizon" class="w-16 h-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-400 shadow-md shadow-cyan-500/40 transition-transform duration-75" style="transform: rotate(0deg);"></div>
+              </div>
+              <span id="left-roll-angle" class="text-xs font-mono font-bold text-cyan-400">0.0°</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- PANNEAU SKI DROIT (SKI_RIGHT) -->
+      <article id="card-right" class="glass-card rounded-2xl p-4 sm:p-5 transition-all">
+        <!-- Header Carte -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-800">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 font-extrabold text-sm">
+              R
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base sm:text-lg font-bold text-white">Ski Droit <span class="text-orange-400 font-mono text-sm">(SKI_RIGHT)</span></h2>
+              </div>
+              <div class="flex items-center gap-3 text-xs text-slate-400 font-mono mt-0.5">
+                <span>Fréq: <strong id="right-hz" class="text-orange-400">0.0 Hz</strong></span>
+                <span>•</span>
+                <span>t: <strong id="right-time" class="text-slate-300">0 ms</strong></span>
+                <span>•</span>
+                <span>Temp: <strong id="right-temp" class="text-slate-300">-- °C</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span id="right-status-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+              Déconnecté
+            </span>
+            <button id="btn-connect-right" onclick="connectBLE('SKI_RIGHT')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-orange-600 hover:bg-orange-500 text-white transition-all shadow-lg shadow-orange-600/20">
+              Connecter
+            </button>
+            <button id="btn-disconnect-right" onclick="disconnectBLE('SKI_RIGHT')" class="hidden px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-rose-600/80 text-slate-200 hover:text-white border border-slate-700 transition-all">
+              Déconnecter
+            </button>
+          </div>
+        </div>
+
+        <!-- Métriques MPU6050 Ski Droit -->
+        <div class="space-y-4">
+          <!-- Accéléromètre -->
+          <div class="bg-alpine-950/60 rounded-xl p-3.5 border border-slate-800/80">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-orange-400">Accéléromètre (m/s²)</span>
+              <span class="text-xs font-mono bg-orange-500/10 text-orange-300 px-2 py-0.5 rounded-md border border-orange-500/20">
+                Force G : <strong id="right-gforce">1.00 G</strong>
+              </span>
+            </div>
+            <div class="space-y-2.5 font-mono text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-slate-400">Ax (Latéral)</span><span id="right-ax" class="text-white font-bold">0.000</span></div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="bar-right-ax" class="h-full bg-orange-400 transition-all duration-75" style="width: 50%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-slate-400">Ay (Longitudinal)</span><span id="right-ay" class="text-white font-bold">0.000</span></div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="bar-right-ay" class="h-full bg-orange-400 transition-all duration-75" style="width: 50%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-slate-400">Az (Vertical)</span><span id="right-az" class="text-white font-bold">9.810</span></div>
+                <div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div id="bar-right-az" class="h-full bg-orange-400 transition-all duration-75" style="width: 75%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gyroscope & Inclinaison (Prise de carre) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2 bg-alpine-950/60 rounded-xl p-3.5 border border-slate-800/80">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-orange-400">Gyroscope</span>
+                <span class="text-[11px] text-slate-400">rad/s (°/s)</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 font-mono text-center">
+                <div class="bg-alpine-900 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Gx (Roulis)</div>
+                  <div id="right-gx" class="text-sm font-bold text-white mt-0.5">0.00</div>
+                  <div id="right-gx-deg" class="text-[10px] text-orange-400">0 °/s</div>
+                </div>
+                <div class="bg-alpine-900 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Gy (Tangage)</div>
+                  <div id="right-gy" class="text-sm font-bold text-white mt-0.5">0.00</div>
+                  <div id="right-gy-deg" class="text-[10px] text-orange-400">0 °/s</div>
+                </div>
+                <div class="bg-alpine-900 rounded-lg p-2 border border-slate-800">
+                  <div class="text-[10px] text-slate-400">Gz (Lacet)</div>
+                  <div id="right-gz" class="text-sm font-bold text-white mt-0.5">0.00</div>
+                  <div id="right-gz-deg" class="text-[10px] text-orange-400">0 °/s</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Indicateur Visuel Prise de Carre (Roll) -->
+            <div class="bg-alpine-950/60 rounded-xl p-3.5 border border-slate-800/80 flex flex-col items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Prise de carre</span>
+              <div class="relative w-20 h-12 flex items-center justify-center my-1">
+                <div class="w-full h-0.5 bg-slate-700 absolute"></div>
+                <div id="right-ski-horizon" class="w-16 h-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-400 shadow-md shadow-orange-500/40 transition-transform duration-75" style="transform: rotate(0deg);"></div>
+              </div>
+              <span id="right-roll-angle" class="text-xs font-mono font-bold text-orange-400">0.0°</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Graphique Temps Réel Comparatif Gauche vs Droit -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-800/80">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-white">Analyse Comparative Temps Réel — Gauche vs Droit</h2>
+          <p class="text-xs text-slate-400">Superposition synchronisée des courbes sur les 10 dernières secondes (200 échantillons)</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Légende -->
+          <div class="flex items-center gap-3 text-xs font-medium">
+            <span class="flex items-center gap-1.5 text-cyan-400"><span class="w-3 h-1 rounded-full bg-cyan-400"></span>Ski Gauche</span>
+            <span class="flex items-center gap-1.5 text-orange-400"><span class="w-3 h-1 rounded-full bg-orange-400"></span>Ski Droit</span>
+          </div>
+
+          <!-- Sélecteur de métrique -->
+          <select id="chart-metric" onchange="changeChartMetric()" class="bg-alpine-900 border border-slate-700 text-slate-200 text-xs sm:text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:border-cyan-500">
+            <option value="gforce">Force G Totale (G)</option>
+            <option value="ax">Accélération Latérale Ax (m/s²)</option>
+            <option value="ay">Accélération Longitudinale Ay (m/s²)</option>
+            <option value="az">Accélération Verticale Az (m/s²)</option>
+            <option value="gx">Gyroscope Roulis Gx (rad/s)</option>
+            <option value="gy">Gyroscope Tangage Gy (rad/s)</option>
+            <option value="gz">Gyroscope Lacet Gz (rad/s)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="relative w-full h-56 sm:h-64 bg-alpine-950/70 rounded-xl border border-slate-800/80 overflow-hidden">
+        <canvas id="telemetry-canvas" class="w-full h-full block"></canvas>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="border-t border-slate-800/60 py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
+    Ski Coach BLE Telemetry • Protocole CSV 16 champs (20 Hz) • Compatible ESP32 + MPU6050 + NEO-M8N
+  </footer>
+
+  <!-- Logique Applicative Complète -->
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION BLE DES DEUX BOÎTIERS ESP32
+    // =========================================================================
+    const BLE_CONFIG = {
+      SKI_LEFT: {
+        name: 'SKI_LEFT',
+        serviceUUID: '12345678-1234-1234-1234-123456789000',
+        characteristicUUID: '12345678-1234-1234-1234-123456789001',
+        prefix: 'left',
+        glowClass: 'glow-cyan'
+      },
+      SKI_RIGHT: {
+        name: 'SKI_RIGHT',
+        serviceUUID: '12345678-1234-1234-1234-123456789100',
+        characteristicUUID: '12345678-1234-1234-1234-123456789001',
+        prefix: 'right',
+        glowClass: 'glow-orange'
+      }
+    };
+
+    // État global de l'application
+    const state = {
+      devices: {
+        SKI_LEFT: { device: null, characteristic: null, connected: false, packetTimestamps: [], latest: null },
+        SKI_RIGHT: { device: null, characteristic: null, connected: false, packetTimestamps: [], latest: null }
+      },
+      history: {
+        maxPoints: 200,
+        SKI_LEFT: [],
+        SKI_RIGHT: []
+      },
+      selectedMetric: 'gforce',
+      isRecording: false,
+      recordedRows: [],
+      demoMode: false,
+      demoInterval: null
+    };
+
+    const textDecoder = new TextDecoder('utf-8');
+
+    // =========================================================================
+    // 2. INITIALISATION & VÉRIFICATION COMPATIBILITÉ WEB BLUETOOTH
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      checkBluetoothSupport();
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      requestAnimationFrame(renderLoop);
+    });
+
+    function checkBluetoothSupport() {
+      const banner = document.getElementById('ble-compat-banner');
+      const title = document.getElementById('ble-compat-title');
+      const msg = document.getElementById('ble-compat-msg');
+
+      if (!navigator.bluetooth) {
+        banner.classList.remove('bg-amber-500/10', 'border-amber-500/30', 'text-amber-200');
+        banner.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-200');
+        title.textContent = 'Web Bluetooth non supporté :';
+        msg.textContent = 'Ce navigateur ne prend pas en charge Web Bluetooth. Ouvrez cette page dans Chrome ou Edge (ou utilisez le Mode Démo).';
+      } else if (!window.isSecureContext) {
+        title.textContent = 'Contexte non sécurisé :';
+        msg.textContent = 'Web Bluetooth exige HTTPS ou localhost. Activez le Mode Démo ou hébergez le fichier en HTTPS.';
+      }
+    }
+
+    // Système de notification Toast (remplace alert())
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 border-cyan-500/40 text-cyan-100',
+        success: 'bg-slate-900 border-emerald-500/40 text-emerald-100',
+        error: 'bg-slate-900 border-rose-500/50 text-rose-100'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
+    }
+
+    // =========================================================================
+    // 3. CONNEXION & DÉCONNEXION WEB BLUETOOTH
+    // =========================================================================
+    async function connectBLE(side) {
+      if (state.demoMode) {
+        toggleDemoMode(); // Désactive le mode démo si on connecte un vrai capteur
+      }
+
+      if (!navigator.bluetooth) {
+        showToast('Web Bluetooth indisponible sur ce navigateur.', 'error');
+        return;
+      }
+
+      const cfg = BLE_CONFIG[side];
+      try {
+        showToast(`Recherche du boîtier ${cfg.name}...`, 'info');
+
+        // Filtrage précis par nom ET serviceUUID propre à chaque boîtier
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [
+            { name: cfg.name },
+            { services: [cfg.serviceUUID] }
+          ],
+          optionalServices: [cfg.serviceUUID]
+        });
+
+        device.addEventListener('gattserverdisconnected', () => handleDisconnected(side));
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(cfg.serviceUUID);
+        const characteristic = await service.getCharacteristic(cfg.characteristicUUID);
+
+        await characteristic.startNotifications();
+        characteristic.addEventListener('characteristicvaluechanged', (event) => {
+          const rawString = textDecoder.decode(event.target.value);
+          processIncomingCSV(side, rawString);
+        });
+
+        state.devices[side].device = device;
+        state.devices[side].characteristic = characteristic;
+        state.devices[side].connected = true;
+        updateConnectionUI(side, true);
+
+        showToast(`${cfg.name} connecté avec succès !`, 'success');
+      } catch (error) {
+        console.error(`Erreur BLE (${side}):`, error);
+        if (error.name !== 'NotFoundError') {
+          showToast(`Échec connexion ${cfg.name} : ${error.message}`, 'error');
+        }
+      }
+    }
+
+    function disconnectBLE(side) {
+      const devState = state.devices[side];
+      if (devState.device && devState.device.gatt.connected) {
+        devState.device.gatt.disconnect();
+      } else {
+        handleDisconnected(side);
+      }
+    }
+
+    function handleDisconnected(side) {
+      const devState = state.devices[side];
+      devState.connected = false;
+      devState.device = null;
+      devState.characteristic = null;
+      devState.packetTimestamps = [];
+      updateConnectionUI(side, false);
+      showToast(`Boîtier ${side} déconnecté.`, 'info');
+    }
+
+    function updateConnectionUI(side, isConnected) {
+      const cfg = BLE_CONFIG[side];
+      const badge = document.getElementById(`${cfg.prefix}-status-badge`);
+      const btnConnect = document.getElementById(`btn-connect-${cfg.prefix}`);
+      const btnDisconnect = document.getElementById(`btn-disconnect-${cfg.prefix}`);
+      const card = document.getElementById(`card-${cfg.prefix}`);
+
+      if (isConnected) {
+        badge.textContent = 'Connecté';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        btnConnect.classList.add('hidden');
+        btnDisconnect.classList.remove('hidden');
+        card.classList.add(cfg.glowClass);
+      } else {
+        badge.textContent = 'Déconnecté';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700';
+        btnConnect.classList.remove('hidden');
+        btnDisconnect.classList.add('hidden');
+        card.classList.remove(cfg.glowClass);
+        document.getElementById(`${cfg.prefix}-hz`).textContent = '0.0 Hz';
+      }
+    }
+
+    // =========================================================================
+    // 4. PARSING TRAME CSV (16 CHAMPS) & MISE À JOUR INTERFACE
+    // =========================================================================
+    function processIncomingCSV(expectedSide, csvLine) {
+      const parts = csvLine.trim().split(',');
+      if (parts.length < 16) return;
+
+      const side = parts[0] === 'SKI_RIGHT' ? 'SKI_RIGHT' : (parts[0] === 'SKI_LEFT' ? 'SKI_LEFT' : expectedSide);
+      const time_ms = parseInt(parts[1], 10) || 0;
+      const ax = parseFloat(parts[2]) || 0;
+      const ay = parseFloat(parts[3]) || 0;
+      const az = parseFloat(parts[4]) || 0;
+      const gx = parseFloat(parts[5]) || 0;
+      const gy = parseFloat(parts[6]) || 0;
+      const gz = parseFloat(parts[7]) || 0;
+      const temperature = parseFloat(parts[8]) || 0;
+      const gps_valid = parseInt(parts[9], 10) || 0;
+      const latitude = parseFloat(parts[10]) || 0;
+      const longitude = parseFloat(parts[11]) || 0;
+      const altitude = parseFloat(parts[12]) || -1;
+      const speed_kmh = parseFloat(parts[13]) || -1;
+      const satellites = parseInt(parts[14], 10) || 0;
+      const hdop = parseFloat(parts[15]) || -1;
+
+      const gforce = Math.sqrt(ax * ax + ay * ay + az * az) / 9.80665;
+      // Estimation simple de l'angle de roulis (prise de carre) via accéléromètre
+      const rollDeg = Math.atan2(ax, Math.sqrt(ay * ay + az * az)) * (180 / Math.PI);
+
+      const sample = {
+        pcTimestamp: Date.now(),
+        side,
+        time_ms,
+        ax, ay, az,
+        gx, gy, gz,
+        temperature,
+        gforce,
+        rollDeg,
+        gps_valid, latitude, longitude, altitude, speed_kmh, satellites, hdop
+      };
+
+      // Calcul fréquence de réception (Hz) sur fenêtre glissante d'1 seconde
+      const now = performance.now();
+      const tsList = state.devices[side].packetTimestamps;
+      tsList.push(now);
+      while (tsList.length > 0 && now - tsList[0] > 1000) {
+        tsList.shift();
+      }
+      const hz = tsList.length;
+
+      state.devices[side].latest = sample;
+
+      // Ajout à l'historique du graphique
+      const hist = state.history[side];
+      hist.push(sample);
+      if (hist.length > state.history.maxPoints) {
+        hist.shift();
+      }
+
+      // Enregistrement CSV si actif
+      if (state.isRecording) {
+        state.recordedRows.push(sample);
+        document.getElementById('rec-counter').textContent = `${state.recordedRows.length} trames`;
+      }
+
+      // Mise à jour DOM du boîtier
+      updateSkiCardUI(side, sample, hz);
+
+      // Mise à jour GPS si trame provenant de SKI_LEFT
+      if (side === 'SKI_LEFT') {
+        updateGPSUI(sample);
+      }
+    }
+
+    function updateSkiCardUI(side, d, hz) {
+      const p = BLE_CONFIG[side].prefix;
+      const radToDeg = 180 / Math.PI;
+
+      document.getElementById(`${p}-hz`).textContent = `${hz.toFixed(1)} Hz`;
+      document.getElementById(`${p}-time`).textContent = `${d.time_ms} ms`;
+      document.getElementById(`${p}-temp`).textContent = `${d.temperature.toFixed(1)} °C`;
+      document.getElementById(`${p}-gforce`).textContent = `${d.gforce.toFixed(2)} G`;
+
+      // Accéléromètre valeurs + barres (échelle +/- 20 m/s²)
+      document.getElementById(`${p}-ax`).textContent = d.ax.toFixed(3);
+      document.getElementById(`${p}-ay`).textContent = d.ay.toFixed(3);
+      document.getElementById(`${p}-az`).textContent = d.az.toFixed(3);
+
+      document.getElementById(`bar-${p}-ax`).style.width = `${clampPercent(d.ax, 20)}%`;
+      document.getElementById(`bar-${p}-ay`).style.width = `${clampPercent(d.ay, 20)}%`;
+      document.getElementById(`bar-${p}-az`).style.width = `${clampPercent(d.az, 20)}%`;
+
+      // Gyroscope rad/s et °/s
+      document.getElementById(`${p}-gx`).textContent = d.gx.toFixed(2);
+      document.getElementById(`${p}-gy`).textContent = d.gy.toFixed(2);
+      document.getElementById(`${p}-gz`).textContent = d.gz.toFixed(2);
+
+      document.getElementById(`${p}-gx-deg`).textContent = `${(d.gx * radToDeg).toFixed(0)} °/s`;
+      document.getElementById(`${p}-gy-deg`).textContent = `${(d.gy * radToDeg).toFixed(0)} °/s`;
+      document.getElementById(`${p}-gz-deg`).textContent = `${(d.gz * radToDeg).toFixed(0)} °/s`;
+
+      // Horizon artificiel prise de carre
+      const clampedRoll = Math.max(-75, Math.min(75, d.rollDeg));
+      document.getElementById(`${p}-ski-horizon`).style.transform = `rotate(${clampedRoll.toFixed(1)}deg)`;
+      document.getElementById(`${p}-roll-angle`).textContent = `${d.rollDeg.toFixed(1)}°`;
+    }
+
+    function clampPercent(val, maxRange) {
+      const pct = ((val + maxRange) / (2 * maxRange)) * 100;
+      return Math.max(2, Math.min(100, pct));
+    }
+
+    function updateGPSUI(d) {
+      const badge = document.getElementById('gps-fix-badge');
+      const dot = document.getElementById('gps-fix-dot');
+      const text = document.getElementById('gps-fix-text');
+
+      if (d.gps_valid === 1) {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = 'Fix GPS Valide';
+
+        document.getElementById('gps-speed').textContent = d.speed_kmh >= 0 ? d.speed_kmh.toFixed(1) : '--';
+        document.getElementById('gps-alt').textContent = d.altitude > -100 ? d.altitude.toFixed(0) : '--';
+        document.getElementById('gps-lat').textContent = d.latitude.toFixed(6);
+        document.getElementById('gps-lon').textContent = d.longitude.toFixed(6);
+      } else {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-2 bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        text.textContent = 'Recherche satellites...';
+
+        document.getElementById('gps-speed').textContent = '--';
+        document.getElementById('gps-alt').textContent = '--';
+        document.getElementById('gps-lat').textContent = '--.------';
+        document.getElementById('gps-lon').textContent = '--.------';
+      }
+
+      document.getElementById('gps-sats').textContent = d.satellites;
+      document.getElementById('gps-hdop').textContent = d.hdop >= 0 ? d.hdop.toFixed(2) : '--';
+    }
+
+    // =========================================================================
+    // 5. GRAPHIQUE TEMPS RÉEL CANVAS (GAUCHE VS DROIT)
+    // =========================================================================
+    const canvas = document.getElementById('telemetry-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function changeChartMetric() {
+      state.selectedMetric = document.getElementById('chart-metric').value;
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderLoop() {
+      drawChart();
+      requestAnimationFrame(renderLoop);
+    }
+
+    function drawChart() {
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      ctx.clearRect(0, 0, width, height);
+
+      const metric = state.selectedMetric;
+      const leftData = state.history.SKI_LEFT;
+      const rightData = state.history.SKI_RIGHT;
+
+      // Échelles dynamiques selon la grandeur affichée
+      let minVal = -15, maxVal = 15;
+      if (metric === 'gforce') {
+        minVal = 0; maxVal = 3.5;
+      } else if (metric.startsWith('g')) {
+        minVal = -6; maxVal = 6;
+      }
+
+      // Grille horizontale
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#64748B';
+
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const y = 16 + ((height - 32) * i) / steps;
+        const val = maxVal - ((maxVal - minVal) * i) / steps;
+        ctx.beginPath();
+        ctx.moveTo(42, y);
+        ctx.lineTo(width - 12, y);
+        ctx.stroke();
+        ctx.fillText(val.toFixed(1), 6, y + 4);
+      }
+
+      // Fonction de tracé d'une courbe
+      const plotSeries = (data, color) => {
+        if (data.length < 2) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+
+        const plotW = width - 54;
+        const plotH = height - 32;
+        const maxPts = state.history.maxPoints;
+
+        data.forEach((pt, idx) => {
+          const x = 42 + ((idx + (maxPts - data.length)) / (maxPts - 1)) * plotW;
+          const v = Math.max(minVal, Math.min(maxVal, pt[metric]));
+          const norm = (v - minVal) / (maxVal - minVal);
+          const y = 16 + plotH * (1 - norm);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      plotSeries(leftData, '#22D3EE');  // Cyan SKI_LEFT
+      plotSeries(rightData, '#FB923C'); // Orange SKI_RIGHT
+    }
+
+    // =========================================================================
+    // 6. ENREGISTREMENT DE SESSION & EXPORT CSV
+    // =========================================================================
+    function toggleRecording() {
+      state.isRecording = !state.isRecording;
+      const btn = document.getElementById('btn-rec-toggle');
+      const dot = document.getElementById('rec-dot');
+      const label = document.getElementById('rec-label');
+      const exportBtn = document.getElementById('btn-export-csv');
+
+      if (state.isRecording) {
+        state.recordedRows = [];
+        document.getElementById('rec-counter').textContent = '0 trames';
+        exportBtn.disabled = true;
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-rose-600 text-white shadow-lg shadow-rose-600/30';
+        dot.className = 'w-2 h-2 rounded-full bg-white animate-ping';
+        label.textContent = 'Arrêter';
+        showToast('Enregistrement de la session démarré.', 'info');
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        label.textContent = 'Enregistrer';
+        exportBtn.disabled = state.recordedRows.length === 0;
+        showToast(`Enregistrement arrêté (${state.recordedRows.length} trames capturées).`, 'success');
+      }
+    }
+
+    function exportCSV() {
+      if (state.recordedRows.length === 0) return;
+
+      const headers = [
+        'pc_timestamp_ms', 'side', 'esp_time_ms',
+        'ax', 'ay', 'az', 'g_force',
+        'gx', 'gy', 'gz', 'temp_c',
+        'gps_valid', 'latitude', 'longitude', 'altitude_m', 'speed_kmh', 'satellites', 'hdop'
+      ];
+
+      const lines = [headers.join(',')];
+      for (const r of state.recordedRows) {
+        lines.push([
+          r.pcTimestamp, r.side, r.time_ms,
+          r.ax.toFixed(4), r.ay.toFixed(4), r.az.toFixed(4), r.gforce.toFixed(4),
+          r.gx.toFixed(4), r.gy.toFixed(4), r.gz.toFixed(4), r.temperature.toFixed(2),
+          r.gps_valid, r.latitude.toFixed(6), r.longitude.toFixed(6),
+          r.altitude.toFixed(2), r.speed_kmh.toFixed(2), r.satellites, r.hdop.toFixed(2)
+        ].join(','));
+      }
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      a.href = url;
+      a.download = `ski_coach_session_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Fichier CSV exporté !', 'success');
+    }
+
+    // =========================================================================
+    // 7. MODE SIMULATION / DÉMO (20 HZ SYNTHÉTIQUE)
+    // =========================================================================
+    function toggleDemoMode() {
+      state.demoMode = !state.demoMode;
+      const btn = document.getElementById('btn-demo');
+      const dot = document.getElementById('demo-dot');
+      const label = document.getElementById('demo-label');
+
+      if (state.demoMode) {
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+        label.textContent = 'Démo Active';
+        updateConnectionUI('SKI_LEFT', true);
+        updateConnectionUI('SKI_RIGHT', true);
+        showToast('Mode Simulation activé (virages carving alpins à 20 Hz).', 'info');
+
+        let t = 0;
+        const startMs = Date.now();
+        state.demoInterval = setInterval(() => {
+          t += 0.05;
+          const espMs = Date.now() - startMs;
+
+          // Simulation virages en slalom / carving (déphasage gauche/droite)
+          const carve = Math.sin(t * 1.4);
+          const vibration = (Math.random() - 0.5) * 0.6;
+
+          const axL = carve * 7.5 + vibration;
+          const ayL = Math.cos(t * 2.8) * 1.8 + vibration;
+          const azL = 9.81 + Math.abs(carve) * 4.2 + vibration;
+          const gxL = Math.cos(t * 1.4) * 1.6;
+          const gyL = Math.sin(t * 2.8) * 0.4;
+          const gzL = carve * 1.2;
+
+          // GPS simulé à Val d'Isère / Alpes françaises
+          const lat = 45.448200 + t * 0.000045;
+          const lon = 6.979800 + Math.sin(t * 1.4) * 0.00003;
+          const alt = Math.max(1850, 2420 - t * 1.8);
+          const speed = 54.5 + Math.cos(t * 0.7) * 11.2;
+
+          const csvLeft = `SKI_LEFT,${espMs},${axL.toFixed(3)},${ayL.toFixed(3)},${azL.toFixed(3)},${gxL.toFixed(3)},${gyL.toFixed(3)},${gzL.toFixed(3)},4.20,1,${lat.toFixed(6)},${lon.toFixed(6)},${alt.toFixed(2)},${speed.toFixed(2)},11,0.85`;
+          processIncomingCSV('SKI_LEFT', csvLeft);
+
+          const axR = carve * 7.8 - vibration;
+          const ayR = Math.cos(t * 2.8) * 1.7 - vibration;
+          const azR = 9.81 + Math.abs(carve) * 4.5 - vibration;
+          const gxR = Math.cos(t * 1.4) * 1.65;
+          const gyR = Math.sin(t * 2.8) * 0.42;
+          const gzR = carve * 1.25;
+
+          const csvRight = `SKI_RIGHT,${espMs},${axR.toFixed(3)},${ayR.toFixed(3)},${azR.toFixed(3)},${gxR.toFixed(3)},${gyR.toFixed(3)},${gzR.toFixed(3)},3.90,0,0.000000,0.000000,-1.00,-1.00,0,-1.00`;
+          processIncomingCSV('SKI_RIGHT', csvRight);
+        }, 50); // 20 Hz comme les ESP32
+      } else {
+        clearInterval(state.demoInterval);
+        state.demoInterval = null;
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        label.textContent = 'Mode Démo';
+        if (!state.devices.SKI_LEFT.connected) updateConnectionUI('SKI_LEFT', false);
+        if (!state.devices.SKI_RIGHT.connected) updateConnectionUI('SKI_RIGHT', false);
+        showToast('Mode Simulation arrêté.', 'info');
+      }
+    }
+  </script>
+</body>
+</html>
