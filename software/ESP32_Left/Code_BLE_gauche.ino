@@ -26,8 +26,8 @@
 
 // GPS NEO-M8N : UART2
 #define GPS_ENABLED true
-#define GPS_RX_PIN 16
-#define GPS_TX_PIN 17
+#define GPS_RX_PIN D8
+#define GPS_TX_PIN D9
 #define GPS_BAUD 9600
 
 // Frequences
