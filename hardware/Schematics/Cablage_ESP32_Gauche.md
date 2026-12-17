@@ -6,15 +6,15 @@ Ce document présente les connexions entre l'ESP32, le MPU6050 et le GPS NEO-M8N
 
 | Broche MPU6050 | Broche ESP32 |
 |---|---|
-| SDA | GPIO 22 |
-| SCL | GPIO 23 |
+| SDA | A4 |
+| SCL | A5 |
 
 ## GPS NEO-M8N
 
 | Broche GPS | Broche ESP32 |
 |---|---|
-| TX | GPIO 16 (RX2) |
-| RX | GPIO 17 (TX2) |
+| TX | D9 |
+| RX | D8 |
 
 ## Remarques
 
