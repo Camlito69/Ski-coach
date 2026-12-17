@@ -21,7 +21,7 @@ Capteur inertiel 6 axes utilisé pour mesurer les accélérations et les vitesse
 Module GPS utilisé pour récupérer les informations de positionnement.
 
 - Fabricant : u-blox
-- [Fiche technique officielle](https://www.u-blox.com/en/product/neo-m8-series)
+- [Documentation technique officielle](https://www.u-blox.com/en/product/neo-m8-series)
 
 ### 4. Batterie d'alimentation – Gens Ace GEA3002S45JST
 
