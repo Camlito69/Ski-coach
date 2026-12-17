@@ -1,13 +1,13 @@
 # Câblage ESP32 droit
 
-Ce document présente les connexions entre l'ESP32 droit et le MPU6050.
+Ce document présente les câblages entre l'ESP32 et le MPU6050 dans le capteur de droite.
 
 ## MPU6050
 
 | Broche MPU6050 | Broche ESP32 |
 |---|---|
-| SDA | GPIO 22 |
-| SCL | GPIO 23 |
+| SDA | A4 |
+| SCL | A5 |
 
 ## Remarques
 
@@ -17,4 +17,4 @@ Ce document présente les connexions entre l'ESP32 droit et le MPU6050.
 
 ## Schéma du montage
 
-![Schéma de câblage ESP32 droit](Montage_ESP32_Right.png)
+![Schéma de câblage ESP32 droit](Montage_ESP32_Droit.png)
