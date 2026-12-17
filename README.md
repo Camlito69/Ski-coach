@@ -39,10 +39,10 @@ Une communication sans fil Bluetooth Low Energy (BLE) est prévue pour transmett
 
 | Composant | Fonction |
 |---|---|
-| ESP32 DevKit V1 | Microcontrôleur |
+| ESP32-S3 nano | Microcontrôleur |
 | MPU6050 | Mesure des accélérations et rotations |
 | GPS NEO-M8N | Géolocalisation |
-| Batterie | Alimentation autonome |
+| Batterie LiPo | Alimentation autonome |
 
 ## Développement
 
