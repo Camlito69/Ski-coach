@@ -2,7 +2,7 @@
 
 Ce dossier regroupe les fiches techniques des principaux composants électroniques utilisés dans le projet Ski Coach.
 
-## 1. ESP32 DevKit V1
+## 1. ESP32-S3 nano
 
 Carte de développement utilisée pour le traitement des données et la communication Bluetooth.
 
@@ -22,6 +22,12 @@ Module GPS utilisé pour récupérer les informations de positionnement.
 
 - Fabricant : u-blox
 - [Fiche technique officielle](https://www.u-blox.com/en/product/neo-m8-series)
+
+### 4. Batterie d'alimentation – Gens Ace GEA3002S45JST
+
+Batterie LiPo utilisé pour alimenter les capteurs
+- Fabricant : Gens Ace
+- [Documentation technique officielle](https://gensace.de/fr/products/gens-ace-300mah-7-4v-45c-2s1p-lipo-battery-pack-with-jst-syp-plug)
 
 ## Objectif
 
