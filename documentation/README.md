@@ -6,16 +6,14 @@ Ce dossier regroupe les documents techniques utilisés et produits dans le cadre
 ## Organisation
 
 - `Datasheets/` : fiches techniques des composants électroniques.
-- `Schematics/` : schémas électriques et plans de câblage.
 - `Mechanical_Design/` : plans et conception des boîtiers.
-- `Project_Documentation/` : documents de conception et suivi du projet.
 
 ## Composants documentés
 
-- ESP32 DevKit V1
+- ESP32-S3 nano
 - MPU6050
 - GPS NEO-M8N
-- Modules d'alimentation
+- Batterie LiPo 7.4V 300 mA
 
 ## Objectif
 
