@@ -3,11 +3,19 @@
 
 ## Présentation du projet
 
-Ski Coach est un projet de développement d'un système embarqué destiné à mesurer et analyser les performances d'un skieur.
+Tout mon projet par d'une semaine de ski à la Plagne avec des conditions formidables. Le matin, j'étais en cours avec moniteur pour me donner des conseils et améliorer mon carving et mon ski en général. Cependant, je skiais seule l'après-midi et j'avais du mal à savoir si je skiais correctement et si j'appliquais correctement les conseils reçus le matin. 
 
-L'objectif est de concevoir un dispositif électronique capable de collecter des données lors de la pratique du ski afin de mieux comprendre les mouvements et la technique du skieur.
+ 
+Dans un premier temps, j'utilisais des applications (comme "slopes") qui donnent la vitesse max, le nombre de kilomètres de pistes parcourus, le nombre de pistes ... Tout d'abord, je doutais fortement sur certaines informations données par l'applications (des vitesses bien trop élevées par rapport à la vérité par exemple). De plus, je voulais de vrais conseils et une vraie analyse précise de ma façon de skier, pas des informations fausses et générales. 
 
-Le système repose sur deux modules électroniques indépendants, fixés au niveau des chaussures de ski.
+ 
+Dans un second temps, j'ai eu à Noel des capteurs Carv. Ce sont des capteurs ultraprécis que l'on accroche aux chaussures de ski. Ils sont reliés à une application qui nous communique des informations sur comment nous skions de manière extrêmement précise. Elle est aussi agrémentée d'un coach IA, j'obtiens donc des conseils sur comment m'améliorer avec des exercices concrets et une vue de ma progression. Ces capteurs sont excellents, les données étaient fiables, un produit qui m'a fortement inspiré. 
+
+ 
+C'est de là qu'est venu mon idée de créer mes propres capteurs ski coach. Je voulais comprendre comment ils fonctionnaient, quelles informations m'étaient vraiment utiles, comment des vitesses, des accélérations et des rotations pouvaient être transformées en véritable données pour progresser en ski.  
+
+ 
+Mes objectifs sont de récolter les informations nécessaires à partir d'un capteur, à taille optimisée, accroché sur la chaussure de ski. Ils doivent être résistant aux températures très froides (jusqu'à -15°C). La coque extérieure doit être robustes pour protéger les composants de l'humidité de la neige et des chocs dû aux possibles chutes du skieur. Je veux ensuite que les capteurs transmettent les informations en Bluetooth au téléphone ou à l'ordinateur sur lequel il y a une application qui affiche les données. L'application doit être codée correctement et doit afficher des données claires et utilisables pour que l'utilisateur puisse progresser réellement en ski.
 
 ## Objectifs du projet
 
