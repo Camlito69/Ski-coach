@@ -1,7 +1,7 @@
 
 # SKI COACH
 
-## Présentation du projet
+## Histoire du projet
 
 Tout mon projet par d'une semaine de ski à la Plagne avec des conditions formidables. Le matin, j'étais en cours avec moniteur pour me donner des conseils et améliorer mon carving et mon ski en général. Cependant, je skiais seule l'après-midi et j'avais du mal à savoir si je skiais correctement et si j'appliquais correctement les conseils reçus le matin. 
 
