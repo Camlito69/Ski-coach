@@ -16,6 +16,7 @@ Le système repose sur deux modules électroniques indépendants, fixés au nive
 - Collecter des données GPS pour suivre les déplacements.
 - Transmettre les données sans fil.
 - Exploiter les mesures pour évaluer les performances du skieur.
+- Afficher ces données dans une application web ou mobile
 - Développer à terme un système de retour d'information destiné au skieur.
 
 ## Architecture du système
@@ -23,17 +24,15 @@ Le système repose sur deux modules électroniques indépendants, fixés au nive
 Le dispositif est composé de deux modules indépendants :
 
 ### Module gauche
-- ESP32
+- ESP32-S3 nano
 - Capteur inertiel MPU6050
 - Module GPS NEO-M8N
 
 ### Module droit
-- ESP32
+- ESP32-S3 nano
 - Capteur inertiel MPU6050
 
-Les deux modules permettent de mesurer indépendamment les mouvements de chaque pied.
-
-Une communication sans fil Bluetooth Low Energy (BLE) est prévue pour transmettre les données et permettre leur exploitation sur un ordinateur ou un téléphone.
+Les deux modules permettent de mesurer indépendamment les mouvements de chaque pied. Une communication sans fil Bluetooth Low Energy (BLE) permet de transmettre les données et les exploiter sur un ordinateur ou un téléphone.
 
 ## Matériel utilisé
 
@@ -56,19 +55,23 @@ Le projet comprend plusieurs étapes :
 6. Tests et validation du système.
 7. Analyse des données et développement des fonctionnalités de suivi des performances.
 
-## Organisation du dépôt
+## Organisation du GitHub
 
-Le dépôt GitHub regroupe les différents éléments du projet :
+Le GitHub regroupe les différents éléments du projet :
 
 - `hardware/` : conception électronique et matérielle.
 - `software/` : programmes et développement logiciel.
 - `tests/` : essais et validation du système.
-- `documentation/` : documentation technique et ressources.
+- `documentation/` : documentation technique des composants et ressources.
 - `app/` : application web et application téléphone.
 
 ## État d'avancement
 
-Projet en cours de développement.
+Actuellement, les capteurs acquièrent correctement les mesures, les envoient par Bluetooth en temps réel à l'appareil qui a l'application ouverte. Nous pouvons observer les variations des mesures dans l'application et ces variations correspondent à la réalité. 
 
-Les prochaines étapes concernent notamment la finalisation des modules électroniques, la conception des boîtiers et les essais sur le terrain.
+Il reste maintenant à modéliser le boitier V0 en choisissant l'emplacement exact des capteurs. Une fois cela fait, il faudra peut-être adapter les ax, ay, az et autres mesures dans le code de l'application qui calcule par exemple l'angle de la prise de carre. 
 
+Ensuite, j'aimerais trouver une façon de stocker ces données le temps d'une piste pour pouvoir les analyser sur le télésiège car actuellement j'ai que de l'instantané.  
+
+Enfin, j'aimerais modéliser un boitier V1 où l'on pourrait ajouter un interrupteur on/off et un accès facile pour charger la batterie. 
+En bonus, s'il me reste du temps à la fin du second semestre, j'aimerais que le capteur comprenne quand je suis sur une remontée et quand je suis sur une piste de manière à ce qu'il stocke les données pistes par pistes et que je puis analyser le tout le soir.
