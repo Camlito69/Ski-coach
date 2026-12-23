@@ -5,8 +5,7 @@ Ce dossier regroupe les éléments liés à la conception électronique et méca
 
 ## Organisation
 
-- `ESP32_Gauche/` : composants et montage du module gauche.
-- `ESP32_Droit/` : composants et montage du module droit.
+- `Schematics/` : composants et montage des modules.
 - `Modelisation/` : conception des boîtiers de protection des composants. (pour l'instant vide)
 
 ## Architecture électronique
