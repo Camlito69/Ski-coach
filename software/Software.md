@@ -7,8 +7,6 @@ Ce dossier regroupe les programmes développés pour le fonctionnement du systè
 
 - `ESP32_Left/` : programme du module électronique gauche.
 - `ESP32_Right/` : programme du module électronique droit.
-- `Bluetooth/` : développement de la communication sans fil BLE.
-- `Data_Processing/` : traitement et exploitation des données collectées.
 
 ## Fonctionnalités
 
