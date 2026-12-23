@@ -1,12 +1,11 @@
 
 # Documentation technique
 
-Ce dossier regroupe les documents techniques utilisés et produits dans le cadre du projet Ski Coach.
+Ce dossier regroupe les documents techniques des composants utilisés dans le cadre du projet Ski Coach.
 
 ## Organisation
 
 - `Datasheets/` : fiches techniques des composants électroniques.
-- `Mechanical_Design/` : plans et conception des boîtiers.
 
 ## Composants documentés
 
