@@ -5,7 +5,7 @@ Ce dossier regroupe les éléments liés à la conception électronique et méca
 
 ## Organisation
 
-- `Schematics/` : composants et montage des modules.
+- `Schematics/` : composants et montages des modules dans leur dossier respectif.
 - `Modelisation/` : conception des boîtiers de protection des composants. (pour l'instant vide)
 
 ## Architecture électronique
