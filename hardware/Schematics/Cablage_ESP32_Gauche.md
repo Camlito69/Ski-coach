@@ -25,4 +25,4 @@ Ce document présente les connexions entre l'ESP32, le MPU6050 et le GPS NEO-M8N
 
 ## Schéma du montage
 
-![Schéma de câblage ESP32 gauche](Montage_ESP32_Left.png)
+![Schéma de câblage ESP32 gauche](Montage_ESP32_Gauche.png)
