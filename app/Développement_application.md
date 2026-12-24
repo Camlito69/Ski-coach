@@ -13,5 +13,5 @@ L'application a pour but de permettre :
 
 ## État d'avancement
 
-Une première ébauche de l'interface web est en cours de développement. Il y a pour l'instant une seul page affichant les données en temps réel de chaque capteur et un graphe comparant les deux capteurs. A terme, l'objectif est d'avoir une page principal avec toutes pistes afin qu'on puisse cliquer sur chaque piste et analyser précisement la façon dont on a skié sur cette piste en particulier.
+Une première ébauche de l'interface web est en cours de développement. Il y a pour l'instant une seul page affichant les données en temps réel de chaque capteur et un graphe comparant les deux capteurs. On peut ensuite télécharger un CSV contenant les mesures de la descente mais on ne peut pas avoir plusieurs descentes et l'analyse est perdue une fois une nouvelle démarrée. A terme, l'objectif est d'avoir une page principal avec toutes pistes afin qu'on puisse cliquer sur chaque piste et analyser précisément la façon dont on a skié sur cette piste en particulier.
 Les fonctionnalités seront progressivement intégrées au fur et à mesure de l'avancement du projet.
